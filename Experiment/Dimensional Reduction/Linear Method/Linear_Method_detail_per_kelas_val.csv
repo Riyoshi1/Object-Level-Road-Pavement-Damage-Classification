@@ -1,0 +1,31 @@
+method,split,class_id,class_name,support,precision,recall,f1_score,roc_auc,pr_auc,fit_time_s
+Linear - PCA (0.95),VAL,0,Depression,387,0.6889,0.6408,0.664,0.8613,0.6934,105.208
+Linear - PCA (0.95),VAL,1,Rutting,512,0.8488,0.9648,0.9031,0.9884,0.9638,105.208
+Linear - PCA (0.95),VAL,2,Upheaval,487,0.7448,0.731,0.7378,0.8926,0.7781,105.208
+Linear - PCA (0.95),VAL,3,Pothole,339,0.7724,0.7109,0.7404,0.9425,0.7933,105.208
+Linear - PCA (0.95),VAL,4,Patching,355,0.7328,0.7183,0.7255,0.9033,0.7401,105.208
+Linear - TruncatedSVD (200),VAL,0,Depression,387,0.6942,0.6512,0.672,0.8736,0.7126,27.727
+Linear - TruncatedSVD (200),VAL,1,Rutting,512,0.877,0.9609,0.9171,0.9891,0.966,27.727
+Linear - TruncatedSVD (200),VAL,2,Upheaval,487,0.7505,0.7413,0.7459,0.9009,0.7947,27.727
+Linear - TruncatedSVD (200),VAL,3,Pothole,339,0.7754,0.7434,0.759,0.9442,0.791,27.727
+Linear - TruncatedSVD (200),VAL,4,Patching,355,0.7371,0.7268,0.7319,0.9065,0.7479,27.727
+Linear - LDA (4 comp),VAL,0,Depression,387,0.3577,0.354,0.3558,0.6492,0.3158,122.783
+Linear - LDA (4 comp),VAL,1,Rutting,512,0.4374,0.7168,0.5433,0.8182,0.5713,122.783
+Linear - LDA (4 comp),VAL,2,Upheaval,487,0.4364,0.2957,0.3525,0.6552,0.3555,122.783
+Linear - LDA (4 comp),VAL,3,Pothole,339,0.3219,0.3038,0.3126,0.6801,0.3103,122.783
+Linear - LDA (4 comp),VAL,4,Patching,355,0.2837,0.1662,0.2096,0.6325,0.2335,122.783
+Linear - GaussianRandomProjection (200),VAL,0,Depression,387,0.5949,0.4858,0.5349,0.7776,0.565,15.946
+Linear - GaussianRandomProjection (200),VAL,1,Rutting,512,0.8149,0.9375,0.8719,0.9792,0.9319,15.946
+Linear - GaussianRandomProjection (200),VAL,2,Upheaval,487,0.6169,0.6283,0.6226,0.8415,0.6734,15.946
+Linear - GaussianRandomProjection (200),VAL,3,Pothole,339,0.6287,0.6342,0.6314,0.9042,0.6689,15.946
+Linear - GaussianRandomProjection (200),VAL,4,Patching,355,0.6053,0.5746,0.5896,0.8491,0.6118,15.946
+Linear - FactorAnalysis (100),VAL,0,Depression,387,0.6412,0.6512,0.6462,0.8487,0.6724,14.759
+Linear - FactorAnalysis (100),VAL,1,Rutting,512,0.8725,0.9492,0.9093,0.984,0.9447,14.759
+Linear - FactorAnalysis (100),VAL,2,Upheaval,487,0.7234,0.7248,0.7241,0.8954,0.7724,14.759
+Linear - FactorAnalysis (100),VAL,3,Pothole,339,0.7799,0.7109,0.7438,0.9387,0.7947,14.759
+Linear - FactorAnalysis (100),VAL,4,Patching,355,0.7357,0.6901,0.7122,0.8956,0.7373,14.759
+Linear - FastICA (100),VAL,0,Depression,387,0.6466,0.6667,0.6565,0.8655,0.6981,265.683
+Linear - FastICA (100),VAL,1,Rutting,512,0.8714,0.9531,0.9104,0.9844,0.9485,265.683
+Linear - FastICA (100),VAL,2,Upheaval,487,0.7324,0.7248,0.7286,0.9,0.7823,265.683
+Linear - FastICA (100),VAL,3,Pothole,339,0.7806,0.7139,0.7458,0.9445,0.8065,265.683
+Linear - FastICA (100),VAL,4,Patching,355,0.766,0.7099,0.7368,0.8991,0.7571,265.683

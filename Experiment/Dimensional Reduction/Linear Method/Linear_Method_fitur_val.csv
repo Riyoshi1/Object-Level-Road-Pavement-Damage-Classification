@@ -1,0 +1,7 @@
+experiment,dr_method,n_features_in,n_features_out,reduction_ratio,explained_var
+Linear - PCA (0.95),PCA,6106,1302,0.2132,0.9501
+Linear - TruncatedSVD (200),TruncatedSVD,6106,200,0.0328,
+Linear - LDA (4 comp),None,4,6106,1526.5,
+Linear - GaussianRandomProjection (200),GaussianRandomProjection,6106,200,0.0328,
+Linear - FactorAnalysis (100),FactorAnalysis,6106,100,0.0164,
+Linear - FastICA (100),FastICA,6105,100,0.0164,
