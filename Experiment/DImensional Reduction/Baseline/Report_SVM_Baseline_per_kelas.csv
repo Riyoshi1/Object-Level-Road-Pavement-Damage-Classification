@@ -1,0 +1,16 @@
+scenario,split,class_id,class_name,support,precision,recall,f1_score,roc_auc,pr_auc,fit_time_s
+Skenario 1: Raw + SVM,VAL,0,Depression,387,0.6773,0.4935,0.571,0.8113,0.6122,166.247
+Skenario 1: Raw + SVM,VAL,1,Rutting,512,0.7762,0.9551,0.8564,0.9818,0.9473,166.247
+Skenario 1: Raw + SVM,VAL,2,Upheaval,487,0.6641,0.6982,0.6807,0.871,0.7159,166.247
+Skenario 1: Raw + SVM,VAL,3,Pothole,339,0.7569,0.7257,0.741,0.94,0.7717,166.247
+Skenario 1: Raw + SVM,VAL,4,Patching,355,0.6798,0.6338,0.656,0.8664,0.6629,166.247
+Skenario 2: Winsor + RobustScaler + SVM,VAL,0,Depression,387,0.6895,0.6253,0.6558,0.8525,0.6802,204.647
+Skenario 2: Winsor + RobustScaler + SVM,VAL,1,Rutting,512,0.8699,0.9531,0.9096,0.988,0.9635,204.647
+Skenario 2: Winsor + RobustScaler + SVM,VAL,2,Upheaval,487,0.73,0.7495,0.7396,0.8942,0.7765,204.647
+Skenario 2: Winsor + RobustScaler + SVM,VAL,3,Pothole,339,0.7484,0.7021,0.7245,0.941,0.7892,204.647
+Skenario 2: Winsor + RobustScaler + SVM,VAL,4,Patching,355,0.7371,0.7268,0.7319,0.9016,0.7383,204.647
+Skenario 3: Winsor + RobustScaler + PCA(0.95) + SVM,VAL,0,Depression,387,0.6889,0.6408,0.664,0.8613,0.6934,102.683
+Skenario 3: Winsor + RobustScaler + PCA(0.95) + SVM,VAL,1,Rutting,512,0.8488,0.9648,0.9031,0.9884,0.9638,102.683
+Skenario 3: Winsor + RobustScaler + PCA(0.95) + SVM,VAL,2,Upheaval,487,0.7448,0.731,0.7378,0.8926,0.7781,102.683
+Skenario 3: Winsor + RobustScaler + PCA(0.95) + SVM,VAL,3,Pothole,339,0.7724,0.7109,0.7404,0.9425,0.7933,102.683
+Skenario 3: Winsor + RobustScaler + PCA(0.95) + SVM,VAL,4,Patching,355,0.7328,0.7183,0.7255,0.9033,0.7401,102.683

@@ -1,0 +1,7 @@
+scenario,split,scope,f1_score,roc_auc,pr_auc,fit_time_s
+Skenario 1: Raw + SVM,VAL,MACRO,0.701,0.8941,0.742,166.247
+Skenario 1: Raw + SVM,VAL,MICRO,0.7168,0.9086,0.766,166.247
+Skenario 2: Winsor + RobustScaler + SVM,VAL,MACRO,0.7523,0.9155,0.7896,204.647
+Skenario 2: Winsor + RobustScaler + SVM,VAL,MICRO,0.7649,0.9281,0.8163,204.647
+Skenario 3: Winsor + RobustScaler + PCA(0.95) + SVM,VAL,MACRO,0.7542,0.9176,0.7937,102.683
+Skenario 3: Winsor + RobustScaler + PCA(0.95) + SVM,VAL,MICRO,0.7663,0.9299,0.8197,102.683
