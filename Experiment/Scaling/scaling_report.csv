@@ -1,0 +1,8 @@
+percobaan,metode,macro_f1_val,ci95_val,acc_val,bal_acc_val,weighted_f1_val,delta_vs_standard,nyata_vs_standard,delta_vs_raw,nyata_vs_raw,gamma_efektif,waktu_total_s,dipilih,test_macro_f1,test_acc
+1,RAW (tanpa scaling),0.7479,0.7298-0.7667,0.7591,0.749,0.7572,-0.0105,tidak,,-,9.52e-01,232,tidak,,
+2,StandardScaler,0.7584,0.7399-0.7777,0.7697,0.7594,0.7682,,-,0.0105,tidak,1.64e-04,362,tidak,,
+3,MinMaxScaler,0.7491,0.7310-0.7687,0.7611,0.75,0.7597,-0.0093,ya,0.0012,tidak,7.14e-03,349,tidak,,
+4,RobustScaler,0.7635,0.7457-0.7829,0.7745,0.7648,0.7733,0.0051,tidak,0.0156,ya,3.81e-04,365,tidak,,
+5,PowerTransformer,0.7597,0.7413-0.7776,0.7707,0.7608,0.769,0.0013,tidak,0.0117,tidak,1.64e-04,412,tidak,,
+6,QuantileTransformer,0.7666,0.7477-0.7848,0.7779,0.7678,0.7762,0.0082,tidak,0.0187,ya,1.97e-03,385,tidak,,
+7,Winsorized+RobustScaler,0.7681,0.7500-0.7873,0.7788,0.7691,0.7776,0.0097,ya,0.0202,ya,3.94e-04,361,ya,0.7479,0.7806
