@@ -1,0 +1,12 @@
+{
+  "cpu": "x86_64",
+  "logical_cores": 16,
+  "timing_threads": 1,
+  "train_val_device": "cuda",
+  "gpu": "NVIDIA GeForce RTX 4050 Laptop GPU",
+  "test_device": "cpu",
+  "timing_repeats": 5,
+  "n_test_samples": 989,
+  "torch": "2.12.1+cu130",
+  "python": "3.13.13"
+}

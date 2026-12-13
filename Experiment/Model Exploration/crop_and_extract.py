@@ -6,6 +6,7 @@ import numpy as np
 from skimage.color import rgb2gray
 from skimage.feature import graycomatrix, graycoprops, hog
 from tqdm import tqdm
+import time
 
 PATH = "FinalDataset_1024"
 RES_PATH = "FinalDataset_cropped"
@@ -246,14 +247,26 @@ def extract_sobel_all_pixels(gray: np.ndarray) -> tuple[np.ndarray, tuple[int, i
     all_px = np.concatenate([gx.ravel(), gy.ravel(), mag.ravel()])
     return _l2_normalize(all_px), gray_scaled.shape
 
-
+glcm_total_time = 0
+hog_total_time = 0
+sobel_total_time = 0
 def extract_all_features(bgr_crop: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray, tuple[int, int]]:
+    global glcm_total_time, hog_total_time, sobel_total_time
+    
     rgb_norm = cv2.cvtColor(bgr_crop, cv2.COLOR_BGR2RGB).astype(np.float64) / 255.0
     gray = rgb2gray(rgb_norm)
 
+    now = time.time()
     hog_vec = extract_hog_features(gray)
+    hog_total_time += time.time() - now
+    
+    now = time.time()
     glcm_vec = extract_glcm_features(gray)
+    glcm_total_time += time.time() - now
+    
+    now = time.time()
     sobel_vec, scaled_shape = extract_sobel_all_pixels(gray)
+    sobel_total_time += time.time() - now
     return hog_vec, glcm_vec, sobel_vec, scaled_shape
 
 
@@ -273,6 +286,7 @@ def write_feature_csv(
     feature_vectors: list[np.ndarray],
     feature_names: list[str],
 ) -> None:
+    os.makedirs(os.path.dirname(csv_path), exist_ok=True)
     fieldnames = META_COLS + feature_names
     with open(csv_path, "w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=fieldnames)
@@ -289,6 +303,8 @@ def main() -> None:
         "raw": {"meta": [], "hog": [], "glcm": [], "sobel": []},
         "brightness_limited": {"meta": [], "hog": [], "glcm": [], "sobel": []},
     }
+    global hog_total_time, glcm_total_time, sobel_total_time
+    img_count = 0
     sobel_map_shape: tuple[int, int] | None = None
 
     for split in SPLIT:
@@ -323,6 +339,7 @@ def main() -> None:
                 if base_crop is None:
                     continue
 
+                img_count += 1
                 raw_crop, too_bright, too_dark, needs_adjust = base_crop
                 crop_filename = f"{img_path.stem}_{i}{img_path.suffix}"
                 class_folder = LABEL_NAMES[cls_id]
@@ -369,7 +386,21 @@ def main() -> None:
 
     os.makedirs(RES_PATH, exist_ok=True)
     has_rows = any(len(bucket["meta"]) > 0 for bucket in data_by_cond.values())
-
+    
+    time_csv = os.path.join("feature_extraction", f"time_complexity.csv")
+    with open(time_csv, "w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=["feat_extract_algorithm", "mean_elapsed_s"])
+        writer.writeheader()
+        for alg, total_t in [
+            ("HOG", hog_total_time),
+            ("GLCM", glcm_total_time),
+            ("Sobel", sobel_total_time),
+        ]:
+            writer.writerow({
+                "feat_extract_algorithm": alg,
+                "mean_elapsed_s": float(total_t / img_count),
+            })
+    
     if has_rows and sobel_map_shape is not None:
         glcm_cols = [
             f"glcm_{prop}_d{dist}"
