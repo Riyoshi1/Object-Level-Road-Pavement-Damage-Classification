@@ -4,7 +4,7 @@
 
 ![Dataset](https://img.shields.io/badge/Dataset-PDD2026%20(10%2C440%20Objek)-blue?style=flat-square)
 ![Classes](https://img.shields.io/badge/Kelas-5%20Jenis%20Kerusakan-orange?style=flat-square)
-![Best Model](https://img.shields.io/badge/Best%20Model-Scratch%20MobileNetV2%20%2B%20MLP%20(0.8641%20Macro--F1)-brightgreen?style=flat-square)
+![Best Model](https://img.shields.io/badge/Best%20Model-Scratch%20%28CNN%29%20MobileNetV2%20%2B%20MLP%20%280.8641%20Macro--F1%29-brightgreen?style=flat-square)
 ![Stack](https://img.shields.io/badge/Stack-Python%20%7C%20Scikit--Learn%20%7C%20PyTorch%20%7C%20CatBoost-informational?style=flat-square)
 
 ---
@@ -30,10 +30,10 @@ flowchart LR
     A["Dataset PDD2026<br/>(10.440 objek, 5 kelas)"] --> B["EDA & Preprocessing<br/>(Crop, Brightness, Ekstraksi Fitur)"]
     B --> S1["Skenario 1<br/>Ablasi Fitur<br/>(Terbaik: HOG+GLCM)"]
     S1 --> S2["Skenario 2<br/>Imbalanced Learning<br/>(Tanpa Resampling)"]
-    S1 --> S3["Skenario 3<br/>Data Scaling<br/>(Winsor+RobustScaler)"]
+    S2 --> S3["Skenario 3<br/>Data Scaling<br/>(Winsor+RobustScaler)"]
     S3 --> S4["Skenario 4<br/>Dimensionality Reduction<br/>(TruncatedSVD 200)"]
-    B --> S5["Skenario 5<br/>CNN vs Hand-crafted<br/>+ ML Klasik"]
-    S5 --> F["Model Terbaik<br/>Scratch MobileNetV2 + MLP<br/>Test Macro-F1: 0,8641"]
+    S4 --> S5["Skenario 5<br/>CNN vs Fitur HOG+GLCM<br/>+ ML Klasik"]
+    S5 --> F["Model Terbaik<br/>Scratch (CNN) MobileNetV2 + MLP<br/>Test Macro-F1: 0,8641"]
 ```
 
 ---
@@ -46,7 +46,7 @@ flowchart LR
 | **2. Imbalanced Learning** | Faiz | Tanpa resampling (`SVM-RBF C=10`) | `0,7584` *(Borderline-SMOTE: 0,7646)* | `0,7474` *(Borderline-SMOTE: 0,7384)* | Ketidakseimbangan hanya `±1,62:1`; keunggulan Borderline-SMOTE di validasi tidak bertahan di test. Resampling hanya membantu model lemah (Balanced RF `+0,0223`). |
 | **3. Metode Data Scaling** | Zaki | `Winsorized + RobustScaler` | `0,7681` *(CI 95%: 0,7500–0,7873)* | `0,7479` *(Acc: 0,7806)* | Meredam outlier ekstrem sebelum normalisasi median/IQR memberi peningkatan nyata vs tanpa scaling (`0,7479`) dan `StandardScaler` (`0,7584`). |
 | **4. Dimensionality Reduction** | Aziz | `TruncatedSVD (200 komp.)` | `0,7652` *(ROC-AUC: 0,9229)* | — *(fokus Val)* | Meningkatkan Macro-F1 (`+0,0129` vs `Winsor+Robust+SVM` `0,7523`) sekaligus memangkas waktu latih **~7,4× lebih cepat** (`27,7 dtk` vs `204,6 dtk`). |
-| **5. CNN vs Hand-crafted & ML Klasik** | Zico | `Scratch MobileNetV2 + MLP` | `0,8698` | **`0,8641`** *(Acc: 0,8787)* | Representasi fitur yang dipelajari **CNN (Scratch)** unggul **`+0,1127`** Macro-F1 test dibanding fitur hand-crafted terbaik (`HOG+GLCM + SVM`: `0,7514`). |
+| **5. CNN vs Fitur HOG+GLCM & ML Klasik** | Zico | `Scratch (CNN) MobileNetV2 + MLP` | `0,8698` | **`0,8641`** *(Acc: 0,8787)* | Representasi fitur otomatis **(CNN) MobileNetV2 (Scratch)** unggul **`+0,1127`** Macro-F1 test dibanding fitur ekstraksi manual terbaik (`HOG+GLCM + SVM`: `0,7514`). |
 
 ---
 
@@ -99,22 +99,22 @@ flowchart LR
 </details>
 
 <details open>
-<summary><b>Skenario 5 — Perbandingan Representasi Fitur (CNN vs Hand-crafted) & Classifier</b></summary>
+<summary><b>Skenario 5 — Perbandingan Representasi Fitur (CNN vs HOG+GLCM) & Classifier</b></summary>
 
 | Representasi Fitur | Classifier | Macro-F1 (Val) | Macro-F1 (Test) | Accuracy (Test) |
 | :--- | :--- | :---: | :---: | :---: |
-| **Scratch MobileNetV2** | **MLP** | **`0,8698`** | **`0,8641`** | **`0,8787`** |
-| Scratch MobileNetV2 | SVM | `0,8668` | `0,8564` | `0,8726` |
-| Scratch MobileNetV2 | CatBoost | `0,8674` | `0,8546` | `0,8696` |
-| Scratch MobileNetV2 | RandomForest | `0,8661` | `0,8514` | `0,8686` |
-| **Frozen MobileNetV2** | SVM | `0,8362` | `0,8301` | `0,8534` |
-| Frozen MobileNetV2 | MLP | `0,8416` | `0,8103` | `0,8332` |
-| Frozen MobileNetV2 | CatBoost | `0,7984` | `0,7885` | `0,8180` |
-| Frozen MobileNetV2 | RandomForest | `0,7502` | `0,7438` | `0,7786` |
-| **HOG + GLCM (Hand-crafted)** | SVM | `0,7689` | `0,7514` | `0,7836` |
-| HOG + GLCM (Hand-crafted) | CatBoost | `0,7246` | `0,7154` | `0,7533` |
-| HOG + GLCM (Hand-crafted) | MLP | `0,7014` | `0,6636` | `0,7017` |
-| HOG + GLCM (Hand-crafted) | RandomForest | `0,6084` | `0,6104` | `0,6562` |
+| **Scratch MobileNetV2 (CNN)** | **MLP** | **`0,8698`** | **`0,8641`** | **`0,8787`** |
+| Scratch MobileNetV2 (CNN)| SVM | `0,8668` | `0,8564` | `0,8726` |
+| Scratch MobileNetV2 (CNN)| CatBoost | `0,8674` | `0,8546` | `0,8696` |
+| Scratch MobileNetV2 (CNN)| RandomForest | `0,8661` | `0,8514` | `0,8686` |
+| **Frozen MobileNetV2 (CNN)** | SVM | `0,8362` | `0,8301` | `0,8534` |
+| Frozen MobileNetV2 (CNN) | MLP | `0,8416` | `0,8103` | `0,8332` |
+| Frozen MobileNetV2 (CNN) | CatBoost | `0,7984` | `0,7885` | `0,8180` |
+| Frozen MobileNetV2 (CNN) | RandomForest | `0,7502` | `0,7438` | `0,7786` |
+| **HOG + GLCM (Ekstraksi Manual)** | SVM | `0,7689` | `0,7514` | `0,7836` |
+| HOG + GLCM (Ekstraksi Manual) | CatBoost | `0,7246` | `0,7154` | `0,7533` |
+| HOG + GLCM (Ekstraksi Manual) | MLP | `0,7014` | `0,6636` | `0,7017` |
+| HOG + GLCM (Ekstraksi Manual) | RandomForest | `0,6084` | `0,6104` | `0,6562` |
 
 </details>
 
@@ -144,7 +144,7 @@ Object-Level-Road-Pavement-Damage-Classification/
 - **Faiz** — Skenario 2 (Imbalanced Learning)
 - **Zaki** — Skenario 3 (Metode Data Scaling)
 - **Aziz** — Skenario 4 (Raw vs Dimensionality Reduction)
-- **Zico** — Skenario 5 (CNN + MLP vs Hand-crafted + ML Klasik)
+- **Zico** — Skenario 5 (CNN + MLP vs Fitur HOG+GLCM + ML Klasik)
 
 ---
 
