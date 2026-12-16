@@ -2,7 +2,12 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable, TypeVar
+
+try:
+    import spaces  # Must be imported before torch/CUDA initializes on ZeroGPU Spaces
+except ImportError:
+    spaces = None  # type: ignore[assignment]
 
 import cv2
 import gradio as gr
@@ -16,6 +21,8 @@ from PIL import Image
 from skimage.color import rgb2gray
 from skimage.feature import graycomatrix, graycoprops, hog
 from torchvision import models
+
+F = TypeVar("F", bound=Callable[..., Any])
 
 # ---------------- Configuration ----------------
 OUT_DIR = Path(os.getenv("OUT_DIR", "ablation_results"))
@@ -35,7 +42,47 @@ MLP_DROPOUT = 0.3
 IMAGENET_MEAN = [0.485, 0.456, 0.406]
 IMAGENET_STD = [0.229, 0.224, 0.225]
 
-DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+CPU_DEVICE = torch.device("cpu")
+
+
+def gpu_decorator(fn: F) -> F:
+    if spaces is not None and hasattr(spaces, "GPU"):
+        return spaces.GPU()(fn)  # type: ignore[return-value]
+    return fn
+
+
+@gpu_decorator
+def _run_encoder_gpu_or_cpu(
+    encoder: nn.Module,
+    tensor_cpu: torch.Tensor,
+) -> np.ndarray:
+    dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    encoder.to(dev).eval()
+    try:
+        with torch.no_grad():
+            xb = tensor_cpu.to(dev)
+            emb = encoder(xb).cpu().numpy()
+    finally:
+        if dev.type == "cuda":
+            encoder.to(CPU_DEVICE)
+    return emb
+
+
+@gpu_decorator
+def _run_mlp_gpu_or_cpu(
+    model: nn.Module,
+    x_np: np.ndarray,
+) -> np.ndarray:
+    dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    model.to(dev).eval()
+    try:
+        with torch.no_grad():
+            xb = torch.from_numpy(np.ascontiguousarray(x_np, dtype=np.float32)).to(dev)
+            probs = torch.softmax(model(xb), dim=-1).squeeze(0).cpu().numpy()
+    finally:
+        if dev.type == "cuda":
+            model.to(CPU_DEVICE)
+    return probs
 
 
 # ---------------- Image & Feature Preprocessing ----------------
@@ -193,14 +240,14 @@ class ModelBundle:
         frozen_enc_path = self.out_dir / "e1_frozen_mobilenetv2.pt"
         if frozen_enc_path.is_file():
             enc = make_encoder(pretrained=False)
-            enc.load_state_dict(torch.load(frozen_enc_path, map_location=DEVICE))
-            self.enc_frozen = enc.to(DEVICE).eval()
+            enc.load_state_dict(torch.load(frozen_enc_path, map_location=CPU_DEVICE))
+            self.enc_frozen = enc.to(CPU_DEVICE).eval()
             self.loaded_notes.append("E1 Frozen MobileNetV2 weights")
         elif self.mlp_frozen is not None or any(
             (self.out_dir / f"e4_frozen_{m}.joblib").is_file() for m in ("SVM", "RandomForest", "CatBoost")
         ):
             enc = make_encoder(pretrained=True)
-            self.enc_frozen = enc.to(DEVICE).eval()
+            self.enc_frozen = enc.to(CPU_DEVICE).eval()
             self.loaded_notes.append("Frozen MobileNetV2 (ImageNet1K_V1 fallback)")
         else:
             self.missing_notes.append("Frozen MobileNetV2 encoder/heads")
@@ -208,8 +255,8 @@ class ModelBundle:
         scratch_enc_path = self.out_dir / "e2_scratch_mobilenetv2.pt"
         if scratch_enc_path.is_file():
             enc = make_encoder(pretrained=False)
-            enc.load_state_dict(torch.load(scratch_enc_path, map_location=DEVICE))
-            self.enc_scratch = enc.to(DEVICE).eval()
+            enc.load_state_dict(torch.load(scratch_enc_path, map_location=CPU_DEVICE))
+            self.enc_scratch = enc.to(CPU_DEVICE).eval()
             self.loaded_notes.append("E2 Scratch MobileNetV2 weights")
         else:
             self.missing_notes.append("e2_scratch_mobilenetv2.pt")
@@ -249,8 +296,8 @@ class ModelBundle:
             return None
         try:
             model = MLP(in_dim=in_dim, n_classes=N_CLASSES)
-            model.load_state_dict(torch.load(p, map_location=DEVICE))
-            model.to(DEVICE).eval()
+            model.load_state_dict(torch.load(p, map_location=CPU_DEVICE))
+            model.to(CPU_DEVICE).eval()
             self.loaded_notes.append(label)
             return model
         except Exception as exc:
@@ -290,13 +337,11 @@ class ModelBundle:
         names = list(self.classic[prefix].keys())
         return names if names else ["None available"]
 
-    @torch.no_grad()
     def _encode_image(self, bgr_crop: np.ndarray, encoder: nn.Module, mean: list[float], std: list[float]) -> np.ndarray:
         rgb = cv2.cvtColor(bgr_crop, cv2.COLOR_BGR2RGB)
         tensor = torch.from_numpy(rgb).permute(2, 0, 1).float().div(255.0)
-        tensor = TF.normalize(tensor, mean=mean, std=std).unsqueeze(0).to(DEVICE)
-        emb = encoder(tensor).cpu().numpy()
-        return emb
+        tensor = TF.normalize(tensor, mean=mean, std=std).unsqueeze(0)
+        return _run_encoder_gpu_or_cpu(encoder, tensor)
 
     def _transform_hog_glcm(self, bgr_crop: np.ndarray) -> np.ndarray:
         assert isinstance(self.tab_prep, dict)
@@ -348,11 +393,8 @@ class ModelBundle:
             out[CLASSES[pred]] = 1.0
         return out
 
-    @torch.no_grad()
     def _mlp_probs(self, model: MLP, X: np.ndarray) -> dict[str, float]:
-        xb = torch.from_numpy(np.ascontiguousarray(X, dtype=np.float32)).to(DEVICE)
-        logits = model(xb)
-        probs = torch.softmax(logits, dim=-1).squeeze(0).cpu().numpy()
+        probs = _run_mlp_gpu_or_cpu(model, X)
         return {CLASSES[i]: float(probs[i]) for i in range(N_CLASSES)}
 
     def predict(
@@ -448,7 +490,7 @@ def status_markdown() -> str:
     loaded = ", ".join(sorted(set(BUNDLE.loaded_notes))) or "None"
     missing = ", ".join(sorted(set(BUNDLE.missing_notes))) or "None"
     return (
-        f"**Device:** `{DEVICE}` | **Artifacts dir:** `{OUT_DIR}`\n\n"
+        f"**Startup Device:** `{CPU_DEVICE}` (ZeroGPU enabled for PyTorch inference) | **Artifacts dir:** `{OUT_DIR}`\n\n"
         f"- **Loaded:** {loaded}\n"
         f"- **Not found / optional:** {missing}"
     )
