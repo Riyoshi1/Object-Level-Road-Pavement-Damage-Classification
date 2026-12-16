@@ -24,3 +24,8 @@ Dataset/Feature Extraction/HOG/features_hog_raw.csv
 # Virtual environment
 venv/
 .venv/
+
+# Local report drafts & compiled PDF
+kerangka_laporan_proyek_pdd2026.md
+laporan_proyek_pdd2026.typ
+laporan_proyek_pdd2026.pdf
