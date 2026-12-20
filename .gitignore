@@ -20,7 +20,3 @@ __pycache__/
 # Large feature extraction datasets
 Dataset/Feature Extraction/HOG + GLCM/hog_glcm_combined.csv
 Dataset/Feature Extraction/HOG/features_hog_raw.csv
-
-# Virtual environment
-venv/
-.venv/

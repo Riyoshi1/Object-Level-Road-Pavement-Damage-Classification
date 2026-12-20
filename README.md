@@ -5,7 +5,7 @@
 ![Dataset](https://img.shields.io/badge/Dataset-PDD2026%20(10%2C440%20Objek)-blue?style=flat-square)
 ![Classes](https://img.shields.io/badge/Kelas-5%20Jenis%20Kerusakan-orange?style=flat-square)
 ![Best Model](https://img.shields.io/badge/Best%20Model-Scratch%20%28CNN%29%20MobileNetV2%20%2B%20RandomForest%20%280.8355%20Macro--F1%29-brightgreen?style=flat-square)
-![Stack](https://img.shields.io/badge/Stack-Python%20%7C%20Scikit--Learn%20%7C%20PyTorch%20%7C%20CatBoost-informational?style=flat-square)
+![Stack](https://img.shields.io/badge/Stack-Python%20%7C%20Scikit--Learn%20%7C%20PyTorch%20%7C%20CatBoost%20%7C%20Gradio-informational?style=flat-square)
 
 ---
 
@@ -31,9 +31,10 @@ flowchart LR
     B --> S1["Skenario 1<br/>Ablasi Fitur<br/>(Terbaik: HOG+GLCM)"]
     S1 --> S2["Skenario 2<br/>Imbalanced Learning<br/>(Tanpa Resampling)"]
     S2 --> S3["Skenario 3<br/>Data Scaling<br/>(Winsor+RobustScaler)"]
-    S3 --> S4["Skenario 4<br/>Dimensionality Reduction<br/>(TruncatedSVD 200)"]
+    S3 --> S4["Skenario 4<br/>Dimensionality Reduction<br/>(KernelPCA RBF 200)"]
     S4 --> S5["Skenario 5<br/>CNN vs Fitur HOG+GLCM<br/>+ ML Klasik"]
     S5 --> F["Model Terbaik<br/>Scratch (CNN) MobileNetV2 + RandomForest<br/>Test Macro-F1: 0,8355"]
+    F --> D["Deployment<br/>Gradio Web App<br/>(6 Pipeline + Bounding Box)"]
 ```
 
 ---
@@ -45,7 +46,7 @@ flowchart LR
 | **1. Ablasi Kombinasi Fitur** | Rayhan | `HOG + GLCM` + SVM-RBF | `0,7584` *(CI 95%: 0,739–0,777)* | `0,7474` | **HOG** (bentuk/gradien) & **GLCM** (tekstur) saling melengkapi; **Sobel** tidak menambah performa saat HOG sudah ada. |
 | **2. Imbalanced Learning** | Faiz | Tanpa resampling (`SVM-RBF C=10`) | `0,7584` *(Borderline-SMOTE: 0,7646)* | `0,7474` *(Borderline-SMOTE: 0,7384)* | Ketidakseimbangan hanya `±1,62:1`; keunggulan Borderline-SMOTE di validasi tidak bertahan di test. Resampling hanya membantu model lemah (Balanced RF `+0,0223`). |
 | **3. Metode Data Scaling** | Zaki | `Winsorized + RobustScaler` | `0,7681` *(CI 95%: 0,7500–0,7873)* | `0,7479` *(Acc: 0,7806)* | Meredam outlier ekstrem sebelum normalisasi median/IQR memberi peningkatan nyata vs tanpa scaling (`0,7479`) dan `StandardScaler` (`0,7584`). |
-| **4. Dimensionality Reduction** | Aziz | `TruncatedSVD (200 komp.)` | `0,7652` *(ROC-AUC: 0,9229)* | — *(fokus Val)* | Meningkatkan Macro-F1 (`+0,0129` vs `Winsor+Robust+SVM` `0,7523`) sekaligus memangkas waktu latih **~7,4× lebih cepat** (`27,7 dtk` vs `204,6 dtk`). |
+| **4. Dimensionality Reduction** | Aziz | `KernelPCA RBF (200)` *(Linear terbaik: `TruncatedSVD 200`)* | `0,7712` *(ROC-AUC: 0,9251; TruncatedSVD: 0,7652)* | `0,7480` *(Weighted-F1: 0,7811)* | `KernelPCA RBF (200)` tertinggi di validasi (`0,7712`) & test (`0,7480`); untuk linear murni, `TruncatedSVD (200)` tercepat (~7,4× lebih cepat, `27,7 dtk`); seleksi fitur `ANOVA+LDA` (`0,6737`) jauh memperbaiki `LDA` murni (`0,3518`). |
 | **5. CNN vs Fitur HOG+GLCM & ML Klasik** | Zico | `Scratch (CNN) MobileNetV2 + RandomForest` | `0,8580` *(MLP Val: 0,8657)* | **`0,8355`** *(Acc: 0,8514)* | Representasi fitur otomatis **(CNN) MobileNetV2 (Scratch)** unggul **`+0,0841`** Macro-F1 test dibanding fitur ekstraksi manual terbaik (`HOG+GLCM + SVM`: `0,7514`). |
 
 ---
@@ -85,16 +86,34 @@ flowchart LR
 </details>
 
 <details>
-<summary><b>Skenario 4 — Raw vs Linear Dimensionality Reduction</b></summary>
+<summary><b>Skenario 4 — Raw vs Dimensionality Reduction (Linear, Non-Linear, Hybrid, & Autoencoder)</b></summary>
 
-- **Setup:** Baseline (`Raw+SVM` `0,7010`; `Winsor+RobustScaler+SVM` `0,7523`) dibandingkan terhadap 6 metode reduksi dimensi linear pada `6.106` fitur `GLCM+HOG`: `PCA (95%)`, `TruncatedSVD (200)`, `LDA (4)`, `GaussianRandomProjection (200)`, `FactorAnalysis (100)`, dan `FastICA (100)`.
-- **Hasil Validasi (Macro-F1 & Fit Time):**
-  - `TruncatedSVD (200)`: **`0,7652`** (`27,7 dtk`) — terbaik & efisien
-  - `FastICA (100)`: `0,7556` (`265,7 dtk`)
-  - `PCA (95% -> 1.302 komp.)`: `0,7542` (`105,2 dtk`)
-  - `FactorAnalysis (100)`: `0,7471` (`14,8 dtk`)
-  - `GaussianRandomProjection (200)`: `0,6501` (`15,9 dtk`)
-  - `LDA (4)`: `0,3548` (`122,8 dtk`)
+- **Tahap 1 — Metode Linear (`linear_method_baseline.ipynb`):**
+  - Baseline (`Raw+SVM` `0,7010`; `Winsor+RobustScaler+SVM` `0,7523` / `204,6 dtk`) dibandingkan terhadap 6 metode reduksi dimensi linear pada `6.106` fitur `GLCM+HOG`.
+  - Hasil Validasi (Macro-F1 & Fit Time):
+    - `TruncatedSVD (200)`: **`0,7652`** (`27,7 dtk`) — terbaik & paling efisien di kelompok linear
+    - `FastICA (100)`: `0,7556` (`265,7 dtk`)
+    - `PCA (95% -> 1.302 komp.)`: `0,7542` (`105,2 dtk`)
+    - `FactorAnalysis (100)`: `0,7471` (`14,8 dtk`)
+    - `GaussianRandomProjection (200)`: `0,6501` (`15,9 dtk`)
+    - `LDA (4)`: `0,3548` (`122,8 dtk`)
+
+- **Tahap 2 — Eksperimen Lanjutan (`dimensional_reduction_lanjutan.ipynb`):**
+  - Memperluas evaluasi ke metode non-linear, hybrid (feature selection + LDA), matrix factorization, dan autoencoder pada `6.106` fitur `GLCM+HOG`:
+
+| Metode | Macro-F1 (Val) | Precision (Val) | Recall (Val) | ROC-AUC (Val) | Fit Time |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **`KernelPCA RBF (200)`** | **`0,7712`** | `0,7704` | `0,7742` | **`0,9251`** | `85,6 dtk` |
+| `PCA (0.95 -> 1.302 komp.)` | `0,7605` | `0,7601` | `0,7626` | `0,9189` | `266,9 dtk` |
+| `DenoisingAE (128)` | `0,7542` | `0,7546` | `0,7571` | `0,9191` | `316,2 dtk` |
+| `ANOVA_FS (500) + LDA (4)` | `0,6737` | `0,6718` | `0,6777` | `0,8785` | **`14,2 dtk`** |
+| `MutualInfo (500) + LDA (4)` | `0,6685` | `0,6669` | `0,6730` | `0,8757` | `459,7 dtk` |
+| `NMF (150)` | `0,5906` | `0,5934` | `0,5988` | `0,8421` | `393,4 dtk` |
+| `Supervised UMAP (64)` | `0,4999` | `0,6146` | `0,4989` | `0,7608` | `92,2 dtk` |
+| `LDA Murni (4)` | `0,3518` | `0,3648` | `0,3638` | `0,6897` | `80,0 dtk` |
+
+- **Evaluasi Test Model Terbaik (`KernelPCA RBF (200)`):** Macro-F1 **`0,7480`**, Weighted-F1 **`0,7811`**, ROC-AUC Macro `0,9223`, PR-AUC Macro `0,7897`. F1 per kelas: `Rutting` `0,9505`, `Patching` `0,7590`, `Upheaval` `0,7404`, `Pothole` `0,7249`, `Depression` `0,5652`.
+- **Catatan:** Pada `laporan_ringkas_val_macro.csv`, kolom `n_features_out` untuk `KernelPCA RBF (200)` dan `Supervised UMAP (64)` tercatat `6106` (mengikuti pencatatan skrip); output grafik & laporan lengkap tersimpan di `output_eksperimen_dr/`.
 
 </details>
 
@@ -120,6 +139,22 @@ flowchart LR
 
 ---
 
+## 🚀 Deployment (Aplikasi Demo Gradio)
+
+Folder [`Deployment/`](Deployment/) menyediakan antarmuka web interaktif berbasis **Gradio** (*Road Defect Classifier — HOG+GLCM & MobileNetV2*) untuk menguji seluruh model hasil Skenario 5 secara langsung:
+
+- **Input & Annotator:** Mendukung gambar bebas dengan *bounding box* tunggal (`gradio_image_annotation`) serta opsi *toggle* untuk *crop* area kotak atau *resize* penuh citra, lengkap dengan pratinjau hasil *preprocessing* `224 × 224`.
+- **6 Pipeline Inferensi:** Memilih salah satu dari 6 kombinasi Skenario 5 (`Frozen MobileNetV2 + MLP`, `Scratch MobileNetV2 + MLP`, `HOG+GLCM + MLP`, `Frozen MobileNetV2 + Classic ML`, `Scratch MobileNetV2 + Classic ML`, `HOG+GLCM + Classic ML`) dengan pilihan *classifier head* (`SVM`, `CatBoost`, atau `RandomForest`).
+- **Dukungan Perangkat:** Berjalan di CPU lokal dan siap dijalankan pada Hugging Face Spaces **ZeroGPU** (`spaces.GPU` dengan *fallback* otomatis ke CPU). Seluruh artefak model (`.pt` dan `.joblib`) dimuat dari `Deployment/ablation_results/`, sedangkan grafik dan laporan CSV evaluasi tersimpan di `Experiment/Model Exploration/ablation_results/`.
+
+```bash
+cd Deployment
+pip install -r requirements.txt
+python app.py
+```
+
+---
+
 ## 📁 Struktur Repositori
 
 ```text
@@ -127,11 +162,18 @@ Object-Level-Road-Pavement-Damage-Classification/
 ├── Dataset/
 │   ├── Feature Extraction/GLCM/        # Ekstraksi fitur GLCM
 │   └── merge_dataset.ipynb             # Penggabungan fitur antar CSV
+├── Deployment/
+│   ├── app.py                          # Aplikasi demo web Gradio (bounding box & 6 pipeline)
+│   ├── requirements.txt                # Dependensi runtime aplikasi deployment
+│   └── ablation_results/               # Artefak model runtime (.pt & .joblib)
+├── EDA/
+│   ├── PDD2026_Audit_EDA_Cleaning.ipynb # Audit dataset, EDA, & analisis kualitas citra
+│   └── images/                         # 18 visualisasi PNG hasil audit & EDA
 ├── Experiment/
 │   ├── studi-ablasi.ipynb              # Skenario 1: Ablasi kombinasi fitur (HOG, GLCM, Sobel)
 │   ├── Imbalanced Learning/            # Skenario 2: Teknik penanganan class imbalance & laporan
 │   ├── Scaling/                        # Skenario 3: Eksperimen 7 metode data scaling
-│   ├── Dimensional Reduction/          # Skenario 4: Baseline vs PCA, TruncatedSVD, LDA, ICA, FA, GRP
+│   ├── Dimensional Reduction/          # Skenario 4: Linear, Non-Linear (KernelPCA, UMAP), Hybrid (ANOVA/MI+LDA), NMF, & DenoisingAE
 │   └── Model Exploration/              # Skenario 5: CNN (Frozen/Scratch MobileNetV2) vs HOG+GLCM + ML Klasik
 └── README.md
 ```
